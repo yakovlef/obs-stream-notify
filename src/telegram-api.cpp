@@ -13,6 +13,16 @@
 
 namespace stream_notify::telegram {
 
+int retryDelay(int attempt, int httpStatus, bool networkError, int retryAfterSeconds)
+{
+    if (attempt >= maxAttempts) return -1;
+    if (httpStatus == 429) return qBound(1, retryAfterSeconds, 60) * 1000;
+    const bool transient = (networkError && httpStatus == 0) || httpStatus >= 500;
+    if (!transient) return -1;
+    static constexpr int delays[] = {2000, 5000, 10000};
+    return delays[qBound(0, attempt - 1, 2)];
+}
+
 QUrl endpoint(const QString &token, const QString &method)
 {
     return QUrl("https://api.telegram.org/bot" + token + "/" + method);

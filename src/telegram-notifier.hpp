@@ -9,7 +9,10 @@
 
 #include "notifier.hpp"
 
+#include <QObject>
 #include <QSet>
+
+#include <functional>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -25,14 +28,17 @@ public:
     void remove(qint64 messageId, Callback done) override;
 
 private:
+    using RequestFactory = std::function<QNetworkReply *(bool retry)>;
+
     void call(const QString &method, const QByteArray &body, Callback done);
     void sendPhoto(const Post &post, Callback done);
-    void finish(QNetworkReply *reply, Callback done);
+    void send(const QString &method, RequestFactory start, Callback done, int attempt = 1);
 
     QNetworkAccessManager &network;
     QString token;
     QString chat;
     QSet<qint64> photoMessages;
+    QObject context;
 };
 
 } // namespace stream_notify
