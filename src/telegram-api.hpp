@@ -28,4 +28,11 @@ QByteArray deleteMessageBody(const QString &chat, qint64 messageId);
 QString replyMarkup(const QString &buttonText, const QString &url);
 QString hideToken(QString text, const QString &token);
 
+constexpr int maxAttempts = 4;
+
+// Milliseconds to wait before attempt number `attempt + 1`, or -1 when the request
+// must not be retried. A network failure (timeout, refused or reset connection) has
+// no HTTP status; Telegram answers 429 with retry_after and 5xx when it is overloaded.
+int retryDelay(int attempt, int httpStatus, bool networkError, int retryAfterSeconds);
+
 } // namespace stream_notify::telegram
