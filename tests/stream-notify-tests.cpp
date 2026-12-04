@@ -113,6 +113,19 @@ void testHideToken()
     expect(hideToken("timeout", "") == "timeout", "empty token leaves text unchanged");
 }
 
+void testRetryDelay()
+{
+    using stream_notify::telegram::retryDelay;
+    expect(retryDelay(1, 0, true, 0) == 2000, "timeout is retried after 2 s");
+    expect(retryDelay(2, 0, true, 0) == 5000, "second failure waits 5 s");
+    expect(retryDelay(3, 502, true, 0) == 10000, "server error is retried");
+    expect(retryDelay(4, 0, true, 0) == -1, "gives up after the last attempt");
+    expect(retryDelay(1, 429, true, 7) == 7000, "flood limit honours retry_after");
+    expect(retryDelay(1, 400, true, 0) == -1, "bad request is not retried");
+    expect(retryDelay(1, 401, true, 0) == -1, "wrong token is not retried");
+    expect(retryDelay(1, 200, false, 0) == -1, "non-ok answer without error is not retried");
+}
+
 } // namespace
 
 int main()
@@ -125,6 +138,7 @@ int main()
     testEditAndDeleteBodies();
     testLimitText();
     testHideToken();
+    testRetryDelay();
     if (failures == 0) std::cout << "All tests passed\n";
     return failures == 0 ? 0 : 1;
 }
