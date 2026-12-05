@@ -69,7 +69,7 @@ public:
 
     SettingsActions settingsActions()
     {
-        return {[this](const Config &draft) { sendTest(draft); }, twitch.login(),
+        return {[this](const Config &draft) { sendTest(draft); }, [this] { return twitch.login(); },
                 [this](std::function<void(const QString &)> setStatus) {
                     twitch.connectAccount([setStatus](const QString &status) {
                         blog(LOG_INFO, "[stream-notify] Twitch: %s", status.toUtf8().constData());

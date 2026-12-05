@@ -6,6 +6,7 @@
  */
 
 #include "settings-dialog.hpp"
+#include "message-format.hpp"
 
 #include <obs-module.h>
 
@@ -48,14 +49,23 @@ bool showSettingsDialog(QWidget *parent, Config &config, const SettingsActions &
     dialog.setWindowTitle(text("Settings.Title"));
     dialog.setMinimumWidth(480);
 
-    auto *twitchStatus = new QLabel(actions.twitchLogin.isEmpty() ? text("Twitch.Disconnected")
-                                                                  : text("Twitch.Connected").arg(actions.twitchLogin));
+    const QString login = actions.twitchLogin();
+    auto *twitchStatus =
+        new QLabel(login.isEmpty() ? text("Twitch.Disconnected") : text("Twitch.Connected").arg(login));
     twitchStatus->setWordWrap(true);
     twitchStatus->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *twitchConnect = new QPushButton(text("Twitch.Connect"));
-    QObject::connect(twitchConnect, &QPushButton::clicked, &dialog, [&actions, twitchStatus] {
-        actions.connectTwitch([label = QPointer<QLabel>(twitchStatus)](const QString &status) {
+    auto *url = new QLineEdit(config.url);
+    auto updateUrlPlaceholder = [twitchLogin = actions.twitchLogin, field = QPointer<QLineEdit>(url)] {
+        if (!field) return;
+        const QString resolved = resolveStreamUrl({}, twitchLogin());
+        field->setPlaceholderText(resolved.isEmpty() ? "https://twitch.tv/your_channel" : resolved);
+    };
+    updateUrlPlaceholder();
+    QObject::connect(twitchConnect, &QPushButton::clicked, &dialog, [&actions, twitchStatus, updateUrlPlaceholder] {
+        actions.connectTwitch([label = QPointer<QLabel>(twitchStatus), updateUrlPlaceholder](const QString &status) {
             if (label) label->setText(status);
+            updateUrlPlaceholder();
         });
     });
     auto *twitchRow = new QHBoxLayout;
@@ -66,8 +76,6 @@ bool showSettingsDialog(QWidget *parent, Config &config, const SettingsActions &
     token->setEchoMode(QLineEdit::Password);
     auto *chat = new QLineEdit(config.chat);
     chat->setPlaceholderText(text("Telegram.ChannelPlaceholder"));
-    auto *url = new QLineEdit(config.url);
-    url->setPlaceholderText("https://twitch.tv/your_channel");
     auto *button = new QLineEdit(config.button);
     auto *delay = new QSpinBox;
     delay->setRange(0, 3600);
