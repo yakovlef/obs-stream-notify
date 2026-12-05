@@ -9,6 +9,7 @@
 #include <obs-frontend-api.h>
 
 #include "config.hpp"
+#include "controls-button.hpp"
 #include "message-format.hpp"
 #include "settings-dialog.hpp"
 #include "telegram-notifier.hpp"
@@ -203,21 +204,29 @@ private:
 
 std::unique_ptr<Plugin> plugin;
 
-void frontendEvent(obs_frontend_event event, void *)
-{
-    if (!plugin) return;
-    if (event == OBS_FRONTEND_EVENT_STREAMING_STARTED) plugin->streamingStarted();
-    else if (event == OBS_FRONTEND_EVENT_STREAMING_STOPPED) plugin->streamingStopped();
-    else if (event == OBS_FRONTEND_EVENT_SCREENSHOT_TAKEN) plugin->screenshotTaken();
-    else if (event == OBS_FRONTEND_EVENT_EXIT) plugin.reset();
-}
-
 void openSettings(void *)
 {
     auto *mainWindow = static_cast<QWidget *>(obs_frontend_get_main_window());
     auto config = loadConfig();
     if (!plugin) return;
     if (showSettingsDialog(mainWindow, config, plugin->settingsActions())) saveConfig(config);
+}
+
+void frontendEvent(obs_frontend_event event, void *)
+{
+    if (!plugin) return;
+    if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
+        if (!installControlsButton([] { openSettings(nullptr); }))
+            obs_frontend_add_tools_menu_item(obs_module_text("Menu.Open"), openSettings, nullptr);
+    }
+    else if (event == OBS_FRONTEND_EVENT_THEME_CHANGED) refreshControlsButton();
+    else if (event == OBS_FRONTEND_EVENT_STREAMING_STARTED) plugin->streamingStarted();
+    else if (event == OBS_FRONTEND_EVENT_STREAMING_STOPPED) plugin->streamingStopped();
+    else if (event == OBS_FRONTEND_EVENT_SCREENSHOT_TAKEN) plugin->screenshotTaken();
+    else if (event == OBS_FRONTEND_EVENT_EXIT) {
+        removeControlsButton();
+        plugin.reset();
+    }
 }
 
 // OBS does not ship a Qt TLS backend, so the plugin bundles one in data/tls.
@@ -241,7 +250,6 @@ bool obs_module_load(void)
     addBundledQtPlugins();
     plugin = std::make_unique<Plugin>();
     obs_frontend_add_event_callback(frontendEvent, nullptr);
-    obs_frontend_add_tools_menu_item(obs_module_text("Menu.Open"), openSettings, nullptr);
     blog(LOG_INFO, "[stream-notify] loaded");
     return true;
 }

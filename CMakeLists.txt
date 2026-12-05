@@ -13,6 +13,8 @@ add_library(
   src/plugin.cpp
   src/config.cpp
   src/config.hpp
+  src/controls-button.cpp
+  src/controls-button.hpp
   src/message-format.cpp
   src/message-format.hpp
   src/notifier.hpp
