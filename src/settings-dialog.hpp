@@ -17,7 +17,7 @@ namespace stream_notify {
 
 struct SettingsActions {
     std::function<void(const Config &)> sendTest;
-    QString twitchLogin;
+    std::function<QString()> twitchLogin;
     std::function<void(std::function<void(const QString &)> setStatus)> connectTwitch;
 };
 
